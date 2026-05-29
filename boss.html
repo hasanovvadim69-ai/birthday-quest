@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ретро-Поздравление | Финальный Босс</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle, #2c1654 0%, #12072b 100%);
+            font-family: 'Press Start 2P', monospace;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 20px;
+            position: relative;
+        }
+        body::before {
+            content: " "; display: block; position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10; background-size: 100% 4px, 6px 100%; pointer-events: none;
+        }
+
+        .boss-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 { font-size: 14px; color: #ff0055; text-shadow: 2px 2px #000; animation: blink 1s infinite; line-height: 1.4; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .battle-arena {
+            background-color: #221e31;
+            border: 6px solid #ffd700;
+            padding: 30px 20px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            position: relative;
+        }
+
+        /* Полоска здоровья Босса (HP) */
+        .hp-bar-container {
+            border: 4px solid #fff;
+            background-color: #000;
+            height: 30px;
+            width: 100%;
+            margin-bottom: 10px;
+            position: relative;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.8);
+        }
+        .hp-bar {
+            background: linear-gradient(90deg, #b00000, #ff0000);
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s ease-out;
+        }
+        .hp-text {
+            position: absolute;
+            width: 100%; top: 50%; left: 0;
+            transform: translateY(-50%);
+            font-size: 10px; color: #fff;
+            text-shadow: 2px 2px #000;
+        }
+
+        .boss-name { font-size: 10px; color: #ffd700; margin-bottom: 25px; letter-spacing: 1px; }
+
+        /* Сцена битвы */
+        .sprite-stage {
+            height: 180px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 25px;
+            background: rgba(0,0,0,0.15);
+            border-radius: 4px;
+            border: 2px dashed rgba(255,255,255,0.05);
+        }
+
+        /* Анимация покачивания торта */
+        @keyframes dance { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08) rotate(3deg); } }
+        .cake-boss {
+            font-size: 80px;
+            animation: dance 1.2s infinite ease-in-out;
+            user-select: none;
+            cursor: pointer;
+            position: relative;
+            transition: filter 0.1s;
+        }
+        
+        /* Эффекты получения урона и лечения */
+        .cake-boss.hurt { animation: shake 0.1s infinite; filter: sepia(1) saturate(5) hue-rotate(-50deg) drop-shadow(0 0 15px #ff0000); }
+        .cake-boss.healed { filter: saturate(2) hue-rotate(90deg) drop-shadow(0 0 15px #00ff00); }
+        
+        @keyframes shake {
+            0% { transform: translate(3px, 2px) rotate(0deg); }
+            20% { transform: translate(-2px, -3px) rotate(-2deg); }
+            40% { transform: translate(-4px, 0px) rotate(2deg); }
+            60% { transform: translate(0px, 3px) rotate(0deg); }
+            80% { transform: translate(2px, -2px) rotate(2deg); }
+        }
+
+        /* Всплывающие цифры урона / хила */
+        .pop-text {
+            position: absolute;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 2px 2px #000;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            z-index: 20;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.2); }
+        }
+
+        /* Диалог */
+        .battle-dialog {
+            background-color: #1a1625; border: 4px solid #fff;
+            padding: 15px; font-size: 9px; line-height: 1.8;
+            margin-bottom: 25px; min-height: 70px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Кнопки */
+        .action-btn {
+            font-family: 'Press Start 2P', monospace; padding: 15px; font-size: 11px;
+            border: 4px solid #000; width: 100%; text-shadow: 2px 2px #000; cursor: pointer;
+            background-color: #ff0055; color: #fff; box-shadow: 0 6px #990033; outline: none;
+            transition: transform 0.05s;
+        }
+        .action-btn:active { transform: translateY(4px); box-shadow: 0 2px #990033; }
+
+        /* ===== КРАСИВЫЙ ПИКСЕЛЬНЫЙ КОНВЕРТ С ПОЗДРАВЛЕНИЕМ ===== */
+        .envelope-wrapper {
+            display: none;
+            justify-content: center;
+            margin-top: 10px;
+            perspective: 1000px;
+        }
+        .envelope {
+            position: relative;
+            width: 280px;
+            height: 180px;
+            background: #d04050; /* Пиксельный красный цвет */
+            border: 6px solid #000;
+            box-shadow: 0 10px 0 #12072b, 0 15px 25px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .envelope:hover { transform: scale(1.03); }
+        
+        /* Клапан конверта */
+        .envelope-flap {
+            position: absolute; top: -6px; left: -6px;
+            width: 280px; height: 90px;
+            background: #e05060;
+            border: 6px solid #000;
+            border-bottom: none;
+            clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+            transform-origin: top;
+            transition: transform 0.4s ease-in-out;
+            z-index: 4;
+        }
+        /* Передняя нижняя часть конверта */
+        .envelope-front {
+            position: absolute; inset: -6px;
+            background: none;
+            border: 6px solid #000;
+            clip-path: polygon(0% 100%, 50% 50%, 100% 100%);
+            background-color: #b03040;
+            z-index: 3;
+            pointer-events: none;
+        }
+        /* Боковые части */
+        .envelope-sides {
+            position: absolute; inset: -6px;
+            background: none;
+            border: 6px solid #000;
+            clip-path: polygon(0% 0%, 35% 50%, 0% 100%, 100% 100%, 65% 50%, 100% 0%);
+            background-color: #c03848;
+            z-index: 2;
+            pointer-events: none;
+        }
+        
+        /* Текст-подсказка на конверте */
+        .envelope-label {
+            position: absolute; bottom: 20px; width: 100%; left: 0;
+            font-size: 7px; color: #ffd700; text-align: center;
+            z-index: 5; text-shadow: 1px 1px #000;
+            animation: pulseText 1.2s infinite;
+        }
+        @keyframes pulseText { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        /* Листок с поздравлением внутри конверта */
+        .final-letter {
+            position: absolute;
+            left: 10px; right: 10px;
+            top: 10px;
+            background-color: #fffde8;
+            border: 4px dashed #ffd700;
+            padding: 20px 15px;
+            font-size: 9px;
+            line-height: 2;
+            text-align: left;
+            color: #221e31;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            transform: translateY(0);
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+            z-index: 1;
+            max-height: 160px;
+            overflow-y: auto;
+            visibility: hidden;
+        }
+        .final-letter::-webkit-scrollbar { width: 4px; }
+        .final-letter::-webkit-scrollbar-thumb { background: #ffd700; }
+
+        /* Состояния анимации при клике на конверт */
+        .envelope.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 0;
+        }
+        .envelope.open .final-letter {
+            transform: translateY(-160px);
+            max-height: 450px;
+            height: auto;
+            position: relative;
+            z-index: 10;
+            visibility: visible;
+            box-shadow: 0 -10px 20px rgba(0,0,0,0.3), 4px 4px 0 #000;
+            color: #ffffff;
+            background-color: #110e1b;
+        }
+        .envelope.open {
+            cursor: default;
+            height: auto;
+            background: none;
+            border-color: transparent;
+            box-shadow: none;
+        }
+        .envelope.open .envelope-front,
+        .envelope.open .envelope-sides,
+        .envelope.open .envelope-label {
+            display: none;
+        }
+
+        /* Пиксельные частицы салюта (конфетти) */
+        .pixel-confetti {
+            position: absolute;
+            width: 8px; height: 8px;
+            pointer-events: none;
+            z-index: 99;
+            animation: ConfettiFall 1.5s linear forwards;
+        }
+        @keyframes ConfettiFall {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--x), var(--y)) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="boss-layout">
+        <h1 id="stageTitle">ФИНАЛЬНЫЙ БОСС: БИТВА ЗА ПОДАРКИ!</h1>
+
+        <div class="battle-arena">
+            <div class="hp-bar-container" id="hpContainer">
+                <div class="hp-bar" id="hpBar"></div>
+                <div class="hp-text">HP: <span id="hpValue">100</span>/100</div>
+            </div>
+            <div class="boss-name" id="bossName">ШЕДЕВР ИЗ КОНДИТЕРСКОЙ «СОФИЯ»</div>
+
+            <div class="sprite-stage" id="spriteStage">
+                <div class="cake-boss" id="cake" onclick="dealDamage()">🎂</div>
+            </div>
+
+            <div class="battle-dialog" id="battleDialog">
+                Внимание! Торт «София» использует регенерацию! Наносите удары быстрее, чем он успевает лечиться! Кликайте по торту или кнопке ниже!
+            </div>
+
+            <button id="attackBtn" class="action-btn" onclick="dealDamage()">АТАКА КОНФЕТТИ!</button>
+
+            <div class="envelope-wrapper" id="envelopeWrapper">
+                <div class="envelope" id="mainEnvelope" onclick="openEnvelope()">
+                    <div class="envelope-flap"></div>
+                    <div class="envelope-sides"></div>
+                    <div class="envelope-front"></div>
+                    <div class="envelope-label">НАЖМИ, ЧТОБЫ ОТКРЫТЬ ✉</div>
+                    
+                    <div class="final-letter" id="finalLetter">
+                        <span style="color: #ffd700; font-size: 11px;">ДОРОГАЯ ПОДРУГА! 💖</span><br><br>
+                        Поздравляю тебя с днем рождения! Хоть мы сейчас и находимся далеко друг от друга, это расстояние — всего лишь цифры на карте. Я очень рад, что в моей жизни есть такой надежный, умный и веселый человек, как ты.<br><br>
+                        Мы вместе прошли через корейские иероглифы, университетские пары, выпили тонну кофе в Софии и переслали друг другу миллион котиков. Спасибо тебе за твою поддержку и за все наши крутые общие моменты.<br><br>
+                        Желаю тебе легко закрывать любые жизненные «квесты», уверенно идти к своим целям, никогда не унывать и пусть твой личный «инвентарь» всегда ломится от счастья, здоровья и крутых достижений! Ты удивительная!<br><br>
+                        <span style="color: #00ffcc; float: right;">Твой любовник, Нодир ✨</span>
+                        <br style="clear:both;">
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script {nonce}>
+        let hp = 100;
+        let isDead = false;
+        const maxHp = 100;
+        
+        const cake = document.getElementById('cake');
+        const hpBar = document.getElementById('hpBar');
+        const hpValue = document.getElementById('hpValue');
+        const dialog = document.getElementById('battleDialog');
+        const attackBtn = document.getElementById('attackBtn');
+        const spriteStage = document.getElementById('spriteStage');
+        const envelopeWrapper = document.getElementById('envelopeWrapper');
+        const mainEnvelope = document.getElementById('mainEnvelope');
+
+        // Эффект всплывающего текста (Урон или Лечение)
+        function spawnFloatingText(text, color) {
+            const pop = document.createElement('div');
+            pop.className = 'pop-text';
+            pop.innerText = text;
+            pop.style.color = color;
+            // Слегка случайное смещение по горизонтали, чтобы цифры не сливались
+            const randomX = Math.floor(Math.random() * 60) - 30;
+            pop.style.transform = `translateX(${randomX}px)`;
+            
+            spriteStage.appendChild(pop);
+            setTimeout(() => pop.remove(), 600);
+        }
+
+        // Пиксельный взрыв конфетти
+        function spawnVictoryConfetti() {
+            const colors = ['#ff0055', '#00ffcc', '#ffd700', '#00ff00', '#ff00ff', '#ffffff'];
+            for (let i = 0; i < 12; i++) {
+                const c = document.createElement('div');
+                c.className = 'pixel-confetti';
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                // Координаты взрыва из центра арены
+                c.style.left = '50%';
+                c.style.top = '50%';
+                
+                // Направление разлета частиц
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 150 + 50;
+                const x = Math.cos(angle) * distance;
+                const y = Math.sin(angle) * distance - 30; // Легкий вектор вверх
+                
+                c.style.setProperty('--x', `${x}px`);
+                c.style.setProperty('--y', `${y}px`);
+                
+                spriteStage.appendChild(c);
+                setTimeout(() => c.remove(), 1500);
+            }
+        }
+
+        // Нанесение случайного урона боссу
+        function dealDamage() {
+            if (isDead) return;
+
+            // Рандомный урон от 1 до 20
+            const damage = Math.floor(Math.random() * 20) + 1;
+            hp -= damage;
+            if (hp < 0) hp = 0;
+
+            // Обновление интерфейса
+            hpBar.style.width = hp + '%';
+            hpValue.innerText = hp;
+
+            // Визуал урона
+            spawnFloatingText(`-${damage} HP!`, '#ff0055');
+            cake.classList.add('hurt');
+            setTimeout(() => cake.classList.remove('hurt'), 150);
+
+            // Реплики диалога
+            if (hp > 0) {
+                if (hp <= 25) {
+                    dialog.innerText = "ОСТАЛИСЬ СЧИТАННЫЕ КРОШКИ! Не дайте ему отхилиться, жмите изо всех сил!!!";
+                } else if (hp <= 50) {
+                    dialog.innerText = "Торт «София» начинает трескаться! Ваша атака конфетти пробивает его защиту!";
+                } else {
+                    dialog.innerText = `Успешный удар! Нанесено ${damage} урона. Кликайте быстрее!`;
+                }
+            }
+
+            if (hp === 0) {
+                triggerWin();
+            }
+        }
+
+        // Автоматический периодический хил Босса каждые 1.5 сек
+        const healInterval = setInterval(() => {
+            if (isDead || hp === maxHp || hp === 0) return;
+
+            // Рандомный хил от 10 до 15
+            const heal = Math.floor(Math.random() * 6) + 10;
+            hp += heal;
+            if (hp > maxHp) hp = maxHp;
+
+            // Обновление интерфейса
+            hpBar.style.width = hp + '%';
+            hpValue.innerText = hp;
+
+            // Визуал хила
+            spawnFloatingText(`+${heal} HP`, '#00ff00');
+            cake.classList.add('healed');
+            setTimeout(() => cake.classList.remove('healed'), 300);
+
+            dialog.innerText = `Босс съел кусочек крема и восстановил +${heal} HP! Кликайте активнее!`;
+        }, 1500);
+
+        // Функция победы
+        function triggerWin() {
+            isDead = true;
+            clearInterval(healInterval); // Останавливаем хил
+
+            cake.innerText = "👑✨"; // Изменение спрайта
+            dialog.innerHTML = "<span style='color: #00ffcc;'>ПОБЕДА! Главный трофей босса сгенерирован!</span>";
+            
+            // Скрываем ненужные элементы битвы
+            attackBtn.style.display = 'none';
+            document.getElementById('hpContainer').style.display = 'none';
+            document.getElementById('bossName').style.display = 'none';
+            
+            // Запускаем победный салют конфетти несколько раз
+            spawnVictoryConfetti();
+            const victoryFireworks = setInterval(spawnVictoryConfetti, 400);
+            setTimeout(() => clearInterval(victoryFireworks), 2500);
+
+            // Показываем обертку для конверта
+            envelopeWrapper.style.display = 'flex';
+        }
+
+        // Логика открытия секретного конверта
+        function openEnvelope() {
+            if (!mainEnvelope.classList.contains('open')) {
+                mainEnvelope.classList.add('open');
+                document.getElementById('stageTitle').innerText = "КВЕСТ ВЫПОЛНЕН! С ПРАЗДНИКОМ!";
+                dialog.style.display = 'none';
+                
+                // Дополнительный праздничный салют в момент открытия письма
+                setTimeout(spawnVictoryConfetti, 200);
+                setTimeout(spawnVictoryConfetti, 500);
+            }
+        }
+    </script>
+</body>
+</html>

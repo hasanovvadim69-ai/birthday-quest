@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инвентарь Воспоминаний</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --gold:#ffd700;--gold2:#ffb300;
+  --wood:#c87830;--wood2:#8a4e18;--border:#2a1800;
+  --cream:#ede0cc;--parchment:#d8c9a8;
+  --purple:#3a1c6e;--purple2:#1a0840;
+}
+html,body{height:100%;}
+body{
+  background:radial-gradient(ellipse at 50% 40%,#3a1c6e 0%,#1a0840 55%,#0d0420 100%);
+  font-family:'Press Start 2P',monospace;color:#fff;
+  display:flex;justify-content:center;align-items:flex-start;
+  min-height:100vh;padding:20px;position:relative;overflow-x:hidden;
+}
+body::before{
+  content:"";display:block;position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.15) 2px,rgba(0,0,0,.15) 4px);
+  z-index:500;pointer-events:none;
+}
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d,3s) infinite alternate;}
+@keyframes twinkle{0%{opacity:.15}100%{opacity:.9}}
+
+/* ===== LAYOUT ===== */
+.inv-layout{
+  position:relative;z-index:2;
+  max-width:740px;width:100%;
+  display:flex;flex-direction:column;gap:16px;
+  padding-bottom:40px;
+}
+h1{
+  font-size:13px;text-align:center;color:var(--gold);
+  text-shadow:3px 3px 0 #5a2a00,-1px -1px 0 #3a1400;
+  letter-spacing:1px;line-height:1.6;
+}
+h1::after{
+  content:"";display:block;height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  margin:8px auto 0;width:65%;border-radius:2px;
+}
+
+/* ===== OUTER FRAME ===== */
+.inv-frame{
+  background:linear-gradient(135deg,#9a5a22,#6a3a10 45%,#9a5a22);
+  border:5px solid var(--border);
+  box-shadow:0 14px 0 #1a0800,0 20px 40px rgba(0,0,0,.7),
+             inset 0 1px 0 rgba(255,200,100,.25);
+  padding:12px;border-radius:6px;
+  position:relative;
+}
+.inv-frame::before{
+  content:"";position:absolute;inset:12px;
+  background:repeating-linear-gradient(5deg,transparent,transparent 5px,rgba(0,0,0,.03) 5px,rgba(0,0,0,.03) 6px);
+  pointer-events:none;border-radius:3px;
+}
+.inv-inner{
+  background:var(--cream);border:4px solid var(--border);
+  padding:20px 16px;border-radius:3px;
+  box-shadow:inset 0 6px 12px rgba(0,0,0,.18);
+  position:relative;
+}
+
+/* ===== TABS ===== */
+.tabs{display:flex;gap:0;margin-bottom:20px;}
+.tab{
+  flex:1;padding:10px 6px;font-size:7px;cursor:pointer;
+  background:repeating-linear-gradient(0deg,#7a6858 0,#7a6858 3px,#6a5848 3px,#6a5848 6px);
+  color:#a89880;border:3px solid var(--border);
+  text-align:center;transition:all .1s;
+  box-shadow:0 4px 0 #2a1800;
+  position:relative;top:0;letter-spacing:.5px;
+}
+.tab:not(:first-child){border-left:none;}
+.tab:first-child{border-radius:3px 0 0 3px;}
+.tab:last-child{border-radius:0 3px 3px 0;}
+.tab.active{
+  background:repeating-linear-gradient(0deg,var(--wood) 0,var(--wood) 3px,#9a6020 3px,#9a6020 6px);
+  color:var(--gold);box-shadow:0 2px 0 #2a1800;top:2px;
+  text-shadow:1px 1px 0 #3a1400;
+}
+.tab:hover:not(.active){color:var(--cream);filter:brightness(1.1);}
+
+/* ===== TAB PANELS ===== */
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* ===== INFO MSG ===== */
+.info-msg{
+  font-size:7px;color:#7a6050;text-align:center;
+  margin-bottom:18px;line-height:1.8;
+  border-bottom:2px dashed #b8a890;padding-bottom:12px;
+}
+
+/* ===== INVENTORY GRID ===== */
+.grid-container{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;
+}
+.cell{
+  background:linear-gradient(135deg,#2a2038,#1a1428);
+  border:4px solid #4a3f75;
+  height:96px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  cursor:pointer;transition:all .15s;
+  user-select:none;position:relative;border-radius:3px;
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.3);
+}
+.cell-icon{font-size:36px;line-height:1;margin-bottom:4px;transition:transform .2s;}
+.cell-name{font-size:5.5px;color:#8a7898;text-align:center;line-height:1.4;}
+.cell.item-present:hover{
+  border-color:var(--gold);background:linear-gradient(135deg,#3a2848,#2a1a38);
+  transform:scale(1.04) translateY(-2px);
+  box-shadow:0 6px 16px rgba(255,215,0,.2),inset 0 3px 6px rgba(0,0,0,.3);
+}
+.cell.item-present:hover .cell-icon{transform:scale(1.15);}
+.cell.selected{
+  border-color:#00ffcc;
+  background:linear-gradient(135deg,#183830,#0e2820);
+  box-shadow:0 0 16px rgba(0,255,200,.25),inset 0 3px 6px rgba(0,0,0,.3);
+}
+.cell.empty{cursor:default;opacity:.35;}
+.badge{
+  position:absolute;top:6px;right:6px;
+  width:9px;height:9px;background:#ff1155;
+  border-radius:50%;border:1.5px solid #fff;
+  animation:badgePulse 1s ease-in-out infinite;
+}
+@keyframes badgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+
+/* ===== DIALOG PANEL ===== */
+.dialog-panel{
+  background:#1a1220;
+  border:4px solid var(--border);
+  padding:14px;min-height:90px;
+  font-size:8.5px;line-height:2;
+  color:#e8d8c0;border-radius:3px;
+  box-shadow:inset 0 4px 8px rgba(0,0,0,.3);
+  position:relative;
+}
+.dialog-panel .dialog-header{
+  font-size:7px;color:var(--gold);margin-bottom:8px;
+  border-bottom:2px solid #3a2820;padding-bottom:6px;
+  text-shadow:1px 1px 0 #3a1400;
+}
+
+/* ===== PROGRESS ===== */
+.inv-progress{
+  display:flex;align-items:center;gap:10px;margin-top:14px;
+  border-top:2px dashed #b8a890;padding-top:12px;
+}
+.inv-progress-label{font-size:6.5px;color:#7a6050;white-space:nowrap;}
+.inv-progress-bar{flex:1;height:10px;background:#8a7060;border:2px solid var(--border);border-radius:2px;overflow:hidden;}
+.inv-progress-fill{height:100%;background:linear-gradient(90deg,#2090d0,#60d0ff);width:0%;transition:width .5s;}
+
+/* ===== MAIN BUTTON ===== */
+.action-btn{
+  font-family:'Press Start 2P',monospace;padding:15px;font-size:11px;
+  border:4px solid var(--border);width:100%;cursor:not-allowed;
+  text-shadow:2px 2px 0 rgba(0,0,0,.5);border-radius:4px;
+  transition:all .1s;letter-spacing:1px;margin-top:16px;
+  background:repeating-linear-gradient(0deg,#6a6058 0,#6a6058 4px,#504840 4px,#504840 8px);
+  color:#908880;box-shadow:0 5px 0 #1a1410;
+}
+.action-btn.ready{
+  background:repeating-linear-gradient(0deg,var(--wood) 0,var(--wood) 4px,#9a6020 4px,#9a6020 8px);
+  color:var(--gold);box-shadow:0 7px 0 #3a1800;cursor:pointer;
+  animation:btnPulse 1.8s ease-in-out infinite;
+}
+.action-btn.ready:hover{filter:brightness(1.12);transform:translateY(-2px);animation:none;box-shadow:0 9px 0 #3a1800;}
+.action-btn.ready:active{transform:translateY(5px);box-shadow:0 2px 0 #3a1800;}
+@keyframes btnPulse{0%,100%{box-shadow:0 7px 0 #3a1800,0 0 16px rgba(255,180,50,.3)}50%{box-shadow:0 7px 0 #3a1800,0 0 32px rgba(255,180,50,.6)}}
+
+/* ===========================
+   GALLERY PANEL
+   =========================== */
+
+/* ---- CLOSED BOOK ---- */
+.closed-book-wrap{
+  display:flex;flex-direction:column;align-items:center;
+  gap:14px;padding:10px 0 4px;
+}
+.closed-book{
+  perspective:900px;
+  cursor:pointer;
+  position:relative;
+}
+.closed-book-inner{
+  width:180px;height:240px;
+  position:relative;
+  transform-style:preserve-3d;
+  transition:transform .25s ease;
+  filter:drop-shadow(0 14px 28px rgba(0,0,0,.7));
+}
+.closed-book:hover .closed-book-inner{
+  transform:rotate(-3deg) scale(1.04);
+}
+/* Back cover */
+.cb-back{
+  position:absolute;inset:0;
+  background:linear-gradient(160deg,#5a2a08,#3a1604);
+  border:4px solid var(--border);border-radius:4px 10px 10px 4px;
+  box-shadow:6px 6px 0 #1a0800;
+}
+/* Spine */
+.cb-spine{
+  position:absolute;top:0;left:0;width:18px;height:100%;
+  background:linear-gradient(90deg,#3a1604,#7a3e12,#3a1604);
+  border:4px solid var(--border);border-right:none;border-radius:4px 0 0 4px;
+  z-index:2;
+}
+/* Spine lines */
+.cb-spine::before,.cb-spine::after{
+  content:"";position:absolute;left:50%;
+  transform:translateX(-50%);
+  width:3px;background:rgba(255,215,0,.2);border-radius:2px;
+}
+.cb-spine::before{top:20px;height:40px;}
+.cb-spine::after{bottom:20px;height:40px;}
+/* Front cover */
+.cb-front{
+  position:absolute;inset:0;left:14px;
+  background:linear-gradient(160deg,#8a4a1a,#5a2c08);
+  border:4px solid var(--border);border-radius:0 10px 10px 0;
+  z-index:1;overflow:hidden;
+}
+/* Cover decorative border */
+.cb-front::before{
+  content:"";position:absolute;inset:8px;
+  border:2px solid rgba(255,215,0,.25);border-radius:4px;
+}
+/* Cover texture lines */
+.cb-front::after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(175deg,transparent,transparent 8px,rgba(0,0,0,.07) 8px,rgba(0,0,0,.07) 9px);
+}
+.cb-cover-content{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;z-index:1;
+}
+.cb-heart{font-size:32px;animation:heartBeat .9s ease-in-out infinite;}
+@keyframes heartBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.cb-title{
+  font-size:7px;color:rgba(255,215,0,.85);
+  text-align:center;line-height:2;
+  text-shadow:1px 1px 0 #2a1000;
+  padding:0 12px;
+}
+/* Pages edge illusion */
+.cb-pages{
+  position:absolute;top:4px;bottom:4px;right:-6px;
+  width:10px;
+  background:repeating-linear-gradient(90deg,#e8dcc8,#e8dcc8 1px,#d0c4b0 1px,#d0c4b0 2px);
+  border-radius:0 2px 2px 0;
+  z-index:0;
+}
+/* Open hint */
+.cb-open-hint{
+  font-size:7px;color:rgba(255,215,0,.7);
+  text-shadow:1px 1px 0 #2a1000;
+  animation:hintPulse 1.4s ease-in-out infinite;
+}
+@keyframes hintPulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* ---- OPENING ANIMATION ---- */
+@keyframes bookOpenLeft{
+  0%  {transform:perspective(900px) rotateY(0deg);}
+  100%{transform:perspective(900px) rotateY(40deg);}
+}
+@keyframes bookOpenRight{
+  0%  {transform:perspective(900px) rotateY(0deg);}
+  100%{transform:perspective(900px) rotateY(-40deg);}
+}
+@keyframes bookFadeIn{
+  0%  {opacity:0;transform:scale(.92) translateY(10px);}
+  100%{opacity:1;transform:scale(1) translateY(0);}
+}
+
+/* ---- OPEN BOOK ---- */
+.book-wrap{
+  perspective:1600px;
+  display:flex;justify-content:center;align-items:center;
+  margin-bottom:18px;min-height:320px;position:relative;
+  display:none; /* hidden until opened */
+}
+.book-wrap.open{display:flex;animation:bookFadeIn .5s ease-out both;}
+
+.book{
+  position:relative;
+  width:600px;max-width:100%;height:300px;
+  transform-style:preserve-3d;
+}
+
+/* Spine shadow */
+.book::after{
+  content:"";position:absolute;
+  left:50%;top:0;bottom:0;width:8px;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg,rgba(0,0,0,.6),rgba(0,0,0,.1),rgba(0,0,0,.6));
+  z-index:50;pointer-events:none;
+  border-radius:2px;
+}
+
+/* Static right cover (back) */
+.right-cover{
+  position:absolute;top:0;right:0;
+  width:50%;height:100%;
+  background:linear-gradient(160deg,#8a4a1a,#5a2c08);
+  border:3px solid var(--border);
+  border-left:none;border-radius:0 10px 10px 0;
+  box-shadow:8px 4px 20px rgba(0,0,0,.5);
+  z-index:0;overflow:hidden;
+}
+.right-cover::before{
+  content:"";position:absolute;inset:8px;
+  border:2px dashed rgba(255,215,0,.15);border-radius:4px;
+}
+
+/* Static left cover */
+.left-cover{
+  position:absolute;top:0;left:0;
+  width:50%;height:100%;
+  background:linear-gradient(160deg,#5a2a08,#3a1604);
+  border:3px solid var(--border);
+  border-right:none;border-radius:10px 0 0 10px;
+  box-shadow:-8px 4px 20px rgba(0,0,0,.5);
+  z-index:0;overflow:hidden;
+}
+.left-cover::before{
+  content:"";position:absolute;inset:8px;
+  border:2px dashed rgba(255,215,0,.15);border-radius:4px;
+}
+
+/* ---- SPREAD (a pair of visible pages) ---- */
+.spread{
+  position:absolute;inset:0;
+  display:flex;
+  opacity:0;pointer-events:none;
+  transition:opacity .15s;
+  z-index:1;
+}
+.spread.visible{opacity:1;pointer-events:all;}
+
+/* Each half of the spread */
+.spread-left,.spread-right{
+  width:50%;height:100%;
+  position:relative;overflow:hidden;
+}
+.spread-left{
+  border:3px solid var(--border);border-right:none;
+  border-radius:10px 0 0 10px;
+}
+.spread-right{
+  border:3px solid var(--border);border-left:none;
+  border-radius:0 10px 10px 0;
+}
+
+/* ---- FLIP PAGE (the animated page that turns) ---- */
+/* The flip page lives on the RIGHT half when facing forward,
+   flips left (-180deg) to reveal the next spread's left page */
+.flip-page{
+  position:absolute;top:0;left:50%;
+  width:50%;height:100%;
+  transform-origin:left center;
+  transform-style:preserve-3d;
+  transition:transform .75s cubic-bezier(.645,.045,.355,1);
+  z-index:20;
+  cursor:pointer;
+}
+.flip-page.flipped{transform:rotateY(-180deg);}
+
+.flip-front,.flip-back{
+  position:absolute;inset:0;
+  backface-visibility:hidden;
+  overflow:hidden;
+}
+.flip-front{
+  border:3px solid var(--border);border-left:2px solid rgba(0,0,0,.3);
+  border-radius:0 10px 10px 0;
+}
+.flip-back{
+  transform:rotateY(180deg);
+  border:3px solid var(--border);border-right:2px solid rgba(0,0,0,.3);
+  border-radius:10px 0 0 10px;
+}
+
+/* Page curl hint on flip-front */
+.flip-front::after{
+  content:"";position:absolute;bottom:0;right:0;width:22px;height:22px;
+  background:linear-gradient(225deg,rgba(255,255,255,.2) 40%,transparent 50%);
+  pointer-events:none;
+}
+.flip-page.flipped .flip-front::after{display:none;}
+
+/* Photo */
+.spread-photo{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .4s ease;
+}
+.spread-left:hover .spread-photo,
+.spread-right:hover .spread-photo,
+.flip-front:hover .spread-photo,
+.flip-back:hover .spread-photo{transform:scale(1.05);}
+
+/* Caption */
+.spread-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,.78));
+  padding:10px 8px 6px;
+  font-size:6px;color:#fff;text-align:center;
+  text-shadow:1px 1px 0 #000;line-height:1.5;
+  pointer-events:none;
+}
+/* Page number */
+.spread-num{
+  position:absolute;top:6px;
+  font-size:6px;color:rgba(255,255,255,.55);
+  text-shadow:1px 1px 0 #000;pointer-events:none;
+}
+.spread-left .spread-num{left:8px;}
+.spread-right .spread-num,.flip-front .spread-num,.flip-back .spread-num{right:8px;}
+
+/* Navigation */
+.book-nav{
+  display:flex;justify-content:center;align-items:center;gap:16px;
+  margin-bottom:12px;
+}
+.nav-btn{
+  font-family:'Press Start 2P',monospace;
+  background:repeating-linear-gradient(0deg,var(--wood) 0,var(--wood) 3px,#9a6020 3px,#9a6020 6px);
+  color:var(--gold);padding:8px 16px;font-size:8px;
+  border:3px solid var(--border);cursor:pointer;
+  box-shadow:0 4px 0 #2a1800;text-shadow:1px 1px 0 #3a1400;
+  border-radius:3px;transition:all .08s;
+}
+.nav-btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.nav-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2a1800;}
+.nav-btn:disabled{
+  background:repeating-linear-gradient(0deg,#6a6058 0,#6a6058 3px,#504840 3px,#504840 6px);
+  color:#808880;cursor:not-allowed;box-shadow:0 3px 0 #1a1410;transform:none;
+}
+.page-indicator{
+  font-size:7px;color:var(--gold);text-shadow:1px 1px 0 #3a1400;
+  min-width:90px;text-align:center;
+}
+
+/* Zoom overlay */
+.zoom-overlay{
+  position:fixed;inset:0;background:rgba(5,2,18,.93);
+  z-index:1000;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.zoom-overlay.open{opacity:1;pointer-events:all;}
+.zoom-photo-wrap{
+  position:relative;max-width:88vw;max-height:85vh;
+  transform:scale(.72);transition:transform .38s cubic-bezier(.34,1.56,.64,1);
+}
+.zoom-overlay.open .zoom-photo-wrap{transform:scale(1);}
+.zoom-photo{
+  display:block;max-width:88vw;max-height:85vh;
+  object-fit:contain;border:4px solid var(--gold);
+  box-shadow:0 0 60px rgba(255,215,0,.3),0 0 120px rgba(255,215,0,.1);
+  border-radius:4px;
+}
+.zoom-caption{
+  position:absolute;bottom:-34px;left:0;right:0;
+  text-align:center;font-size:8px;color:var(--gold);
+  text-shadow:1px 1px 0 #000;
+}
+.zoom-close{
+  position:absolute;top:-18px;right:-18px;
+  width:32px;height:32px;background:#c01830;
+  border:3px solid #fff;border-radius:50%;
+  font-size:14px;color:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-family:sans-serif;font-weight:bold;
+  box-shadow:0 4px 8px rgba(0,0,0,.5);transition:transform .15s;
+}
+.zoom-close:hover{transform:scale(1.1) rotate(10deg);}
+
+/* Sparkles */
+@keyframes pageSpark{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-44px) scale(0)}
+}
+.page-spark{
+  position:absolute;pointer-events:none;z-index:60;
+  font-size:16px;animation:pageSpark .75s ease-out forwards;
+}
+
+/* Film strip */
+.filmstrip{
+  display:flex;gap:4px;padding:5px;
+  background:#1a1220;border:3px solid var(--border);
+  border-radius:3px;overflow:hidden;margin-bottom:14px;
+}
+.film-hole{
+  width:10px;height:10px;min-width:10px;
+  background:var(--parchment);border-radius:2px;align-self:center;
+}
+.film-thumbs{display:flex;gap:4px;flex:1;overflow:hidden;}
+.film-thumb{
+  width:56px;min-width:56px;height:42px;
+  border:2px solid #3a3050;border-radius:2px;
+  overflow:hidden;cursor:pointer;transition:all .15s;
+  position:relative;flex-shrink:0;
+}
+.film-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.film-thumb.active{border-color:var(--gold);box-shadow:0 0 8px rgba(255,215,0,.4);}
+.film-thumb:hover{border-color:#a080e0;transform:scale(1.05);}
+.film-thumb .film-overlay{
+  position:absolute;inset:0;background:rgba(255,215,0,.25);
+  opacity:0;transition:opacity .15s;
+}
+.film-thumb.active .film-overlay{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="stars" id="starsBg"></div>
+
+<div class="inv-layout">
+  <h1>ЭТАП 3: ИНВЕНТАРЬ ВОСПОМИНАНИЙ</h1>
+
+  <div class="inv-frame">
+    <div class="inv-inner">
+
+      <!-- TABS -->
+      <div class="tabs">
+        <div class="tab active" id="tab-items" onclick="switchTab('items')">🎒 РЮКЗАК</div>
+        <div class="tab" id="tab-gallery" onclick="switchTab('gallery')">📸 ГАЛЕРЕЯ</div>
+      </div>
+
+      <!-- ===== ITEMS PANEL ===== -->
+      <div class="panel active" id="panel-items">
+        <div class="info-msg">НАЖМИТЕ НА ПРЕДМЕТЫ В РЮКЗАКЕ, ЧТОБЫ ИЗУЧИТЬ ИХ СОДЕРЖИМОЕ:</div>
+
+        <div class="grid-container">
+          <div class="cell item-present" id="item1" onclick="selectItem(1)">
+            <span class="badge" id="badge1"></span>
+            <span class="cell-icon">📱</span>
+            <span class="cell-name">СМАРТФОН</span>
+          </div>
+          <div class="cell item-present" id="item2" onclick="selectItem(2)">
+            <span class="badge" id="badge2"></span>
+            <span class="cell-icon">🍜</span>
+            <span class="cell-name">РАМЕН</span>
+          </div>
+          <div class="cell item-present" id="item3" onclick="selectItem(3)">
+            <span class="badge" id="badge3"></span>
+            <span class="cell-icon">🐈</span>
+            <span class="cell-name">КОТИК</span>
+          </div>
+          <div class="cell empty"></div>
+          <div class="cell empty"></div>
+          <div class="cell empty"></div>
+        </div>
+
+        <div class="dialog-panel" id="dialogText">
+          <div class="dialog-header">▶ ОПИСАНИЕ ПРЕДМЕТА</div>
+          Выберите любой предмет из ячеек выше, чтобы прочитать связанное с ним воспоминание...
+        </div>
+
+        <div class="inv-progress">
+          <span class="inv-progress-label" id="progressLabel">0/3</span>
+          <div class="inv-progress-bar"><div class="inv-progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <button id="bossBtn" class="action-btn" disabled>ИЗУЧИТЕ ВСЕ ПРЕДМЕТЫ</button>
+      </div>
+
+      <!-- ===== GALLERY PANEL ===== -->
+      <div class="panel" id="panel-gallery">
+
+        <!-- CLOSED BOOK STATE -->
+        <div id="closedBookState" class="closed-book-wrap">
+          <div class="closed-book" onclick="openBook()">
+            <div class="closed-book-inner">
+              <div class="cb-back"></div>
+              <div class="cb-spine"></div>
+              <div class="cb-front">
+                <div class="cb-cover-content">
+                  <div class="cb-heart">💜</div>
+                  <div class="cb-title">НАШИ<br>ВОСПО-<br>МИНАНИЯ</div>
+                </div>
+              </div>
+              <div class="cb-pages"></div>
+            </div>
+          </div>
+          <div class="cb-open-hint">▶ НАЖМИТЕ, ЧТОБЫ ОТКРЫТЬ ◀</div>
+        </div>
+
+        <!-- OPEN BOOK STATE (hidden until opened) -->
+        <div id="openBookState" style="display:none">
+
+          <!-- Film strip thumbnails -->
+          <div class="filmstrip" id="filmstrip">
+            <div class="film-hole"></div>
+            <div class="film-thumbs" id="filmThumbs"></div>
+            <div class="film-hole"></div>
+          </div>
+
+          <!-- Book -->
+          <div class="book-wrap" id="bookWrap">
+            <div class="book" id="book">
+              <div class="left-cover"></div>
+              <div class="right-cover"></div>
+              <!-- Spreads & flip page injected by JS -->
+            </div>
+          </div>
+
+          <!-- Navigation -->
+          <div class="book-nav">
+            <button class="nav-btn" id="prevBtn" onclick="prevSpread()" disabled>◀ НАЗАД</button>
+            <div class="page-indicator" id="pageIndicator">1–2 / 8</div>
+            <button class="nav-btn" id="nextBtn" onclick="nextSpread()">ВПЕРЁД ▶</button>
+          </div>
+
+          <div style="font-size:6.5px;color:#8a7060;text-align:center;margin-top:4px;">
+            НАЖМИТЕ НА ФОТО ДЛЯ УВЕЛИЧЕНИЯ · ЛИСТАЙТЕ СТРАНИЦЫ
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Zoom overlay -->
+<div class="zoom-overlay" id="zoomOverlay" onclick="closeZoom(event)">
+  <div class="zoom-photo-wrap" id="zoomWrap">
+    <img class="zoom-photo" id="zoomPhoto" src="" alt="">
+    <div class="zoom-caption" id="zoomCaption"></div>
+    <div class="zoom-close" onclick="closeZoom()">✕</div>
+  </div>
+</div>
+
+<script>
+// ===== STARS =====
+const starsBg=document.getElementById('starsBg');
+for(let i=0;i<70;i++){
+  const s=document.createElement('div');s.className='star';
+  const sz=Math.random()*2.5+.5;
+  s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;animation-delay:${(Math.random()*5).toFixed(1)}s;`;
+  starsBg.appendChild(s);
+}
+
+// ===== TABS =====
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+
+// ===== ITEMS =====
+const itemsData={
+  1:{header:"ГАДЖЕТ: СМАРТФОН",text:"хз было мало идей вот и добавил плюс телефон эт имба там хент можна читать!"},
+  2:{header:"РЕСУРС: МИСКА РАМЕНА",text:"БЛяяяяяяяяяя ебанутый рамен был сука прям ахуеный когда приедешь нужна еще раз сходить в китсуня!"},
+  3:{header:"СПУТНИК: МИЛЫЙ КОТАК",text:"Милота в чистом виде! Напоминание о тебе, вижу кошака вспоминаю тебе так как ты зависима от них частично."},
+};
+let openedItems={};
+
+function selectItem(id){
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('item'+id).classList.add('selected');
+  document.getElementById('badge'+id).style.display='none';
+  openedItems[id]=true;
+  const d=itemsData[id];
+  document.getElementById('dialogText').innerHTML=`<div class="dialog-header">▶ ${d.header}</div>${d.text}`;
+  const count=Object.keys(openedItems).length;
+  document.getElementById('progressFill').style.width=(count/3*100)+'%';
+  document.getElementById('progressLabel').textContent=count+'/3';
+  if(count===3){
+    const b=document.getElementById('bossBtn');
+    b.textContent='⚔ ОБНАРУЖЕН ФИНАЛЬНЫЙ БОСС!';
+    b.classList.add('ready');b.disabled=false;
+  }
+}
+document.getElementById('bossBtn').addEventListener('click',()=>{
+  if(!document.getElementById('bossBtn').disabled) window.location.href='boss.html';
+});
+
+// ===== GALLERY =====
+// -------------------------------------------------------
+// СЮДА ВСТАВЬТЕ ИМЕНА ВАШИХ ФОТОГРАФИЙ (в папке проекта):
+// -------------------------------------------------------
+const PHOTOS = [
+  { src: "photo_2026-05-29_15-54-07.jpg", caption: " #1" },
+  { src: "photo_2026-05-29_15-56-04.jpg", caption: " #2" },
+  { src: "photo_2026-05-29_15-52-53.jpg", caption: " #3" },
+  { src: "photo_2026-05-29_15-53-52.jpg", caption: " #4" },
+  { src: "photo_2026-05-29_16-00-54.jpg", caption: " #5" },
+  { src: "photo_2026-05-29_16-03-18.jpg", caption: " #6" },
+  { src: "photo_2026-05-29_15-52-39.jpg", caption: " #7" },
+  { src: "photo_2026-05-29_15-53-22.jpg", caption: " #8" },
+];
+// -------------------------------------------------------
+
+// SPREADS: 4 spreads, each shows 2 photos side by side
+// spread 0 → photos 0,1   spread 1 → photos 2,3 ...
+// Between spreads there's a flip-page animation
+
+const TOTAL_SPREADS = 4; // 8 photos / 2 per spread
+let currentSpread = 0;    // 0..3
+let isAnimating = false;
+const book = document.getElementById('book');
+const filmThumbs = document.getElementById('filmThumbs');
+
+const FALLBACK = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect fill='%23332244' width='200' height='200'/><text x='50%25' y='50%25' font-size='32' fill='%23ffd700' text-anchor='middle' dominant-baseline='middle'>📷</text></svg>`;
+
+function imgTag(p, num){
+  return `<img class="spread-photo" src="${p.src}" alt="${p.caption}"
+    onclick="zoomPhoto('${p.src}','${p.caption}')"
+    onerror="this.src='${FALLBACK}'">
+    <div class="spread-num">${num}</div>
+    <div class="spread-caption">${p.caption}</div>`;
+}
+
+function openBook(){
+  document.getElementById('closedBookState').style.display='none';
+  const os = document.getElementById('openBookState');
+  os.style.display='block';
+  // Trigger book-wrap animation
+  const bw = document.getElementById('bookWrap');
+  bw.classList.add('open');
+  buildBook();
+}
+
+function buildBook(){
+  // Build all 4 spreads (static, stacked behind each other)
+  for(let s=0; s<TOTAL_SPREADS; s++){
+    const p0 = PHOTOS[s*2], p1 = PHOTOS[s*2+1];
+    const spread = document.createElement('div');
+    spread.className = 'spread' + (s===0 ? ' visible' : '');
+    spread.id = 'spread'+s;
+    spread.innerHTML = `
+      <div class="spread-left">${imgTag(p0, s*2+1)}</div>
+      <div class="spread-right">${imgTag(p1, s*2+2)}</div>`;
+    book.appendChild(spread);
+  }
+
+  // Build flip page (reused, content swapped each flip)
+  const fp = document.createElement('div');
+  fp.className = 'flip-page';
+  fp.id = 'flipPage';
+  fp.innerHTML = `
+    <div class="flip-front" id="flipFront"></div>
+    <div class="flip-back" id="flipBack"></div>`;
+  book.appendChild(fp);
+
+  // Filmstrip thumbs
+  PHOTOS.forEach((p,i)=>{
+    const th=document.createElement('div');
+    th.className='film-thumb'+(i<2?' active':'');
+    th.id='thumb'+i;
+    th.innerHTML=`<img src="${p.src}" alt="${p.caption}" onerror="this.style.background='#332244'"><div class="film-overlay"></div>`;
+    th.onclick=()=>jumpToSpread(Math.floor(i/2));
+    filmThumbs.appendChild(th);
+  });
+
+  updateNav();
+}
+
+function nextSpread(){
+  if(isAnimating || currentSpread >= TOTAL_SPREADS-1) return;
+  isAnimating = true;
+
+  const fromSpread = currentSpread;
+  const toSpread   = currentSpread + 1;
+
+  // The flip-page front shows the RIGHT page of current spread
+  // The flip-page back  shows the LEFT page of next spread
+  const pRight = PHOTOS[fromSpread*2+1]; // right of current
+  const pLeft  = PHOTOS[toSpread*2];     // left of next
+
+  const fp   = document.getElementById('flipPage');
+  const ff   = document.getElementById('flipFront');
+  const fb   = document.getElementById('flipBack');
+
+  ff.innerHTML = imgTag(pRight, fromSpread*2+2);
+  fb.innerHTML = imgTag(pLeft,  toSpread*2+1);
+
+  // Hide right half of current spread (flip-page covers it)
+  fp.classList.remove('flipped');
+  fp.style.transition = 'none';
+  void fp.offsetWidth; // reflow
+  fp.style.transition = '';
+
+  spawnSparks(fp);
+
+  // Flip!
+  fp.classList.add('flipped');
+
+  setTimeout(()=>{
+    // Show next spread, hide current
+    document.getElementById('spread'+fromSpread).classList.remove('visible');
+    document.getElementById('spread'+toSpread).classList.add('visible');
+    // Reset flip-page silently
+    fp.style.transition='none';
+    fp.classList.remove('flipped');
+    void fp.offsetWidth;
+    fp.style.transition='';
+    // Clear front/back to avoid ghost click
+    ff.innerHTML=''; fb.innerHTML='';
+
+    currentSpread = toSpread;
+    isAnimating = false;
+    updateNav();
+    updateFilmstrip();
+  }, 760);
+}
+
+function prevSpread(){
+  if(isAnimating || currentSpread <= 0) return;
+  isAnimating = true;
+
+  const fromSpread = currentSpread;
+  const toSpread   = currentSpread - 1;
+
+  // Reverse flip: start flipped, animate to normal
+  // front = left page of current spread
+  // back  = right page of previous spread
+  const pLeft  = PHOTOS[fromSpread*2];      // left of current
+  const pRight = PHOTOS[toSpread*2+1];      // right of prev
+
+  const fp = document.getElementById('flipPage');
+  const ff = document.getElementById('flipFront');
+  const fb = document.getElementById('flipBack');
+
+  ff.innerHTML = imgTag(pLeft,  fromSpread*2+1);
+  fb.innerHTML = imgTag(pRight, toSpread*2+2);
+
+  // Start already flipped (page came from the left)
+  fp.style.transition='none';
+  fp.classList.add('flipped');
+  void fp.offsetWidth;
+  fp.style.transition='';
+
+  spawnSparks(fp);
+
+  // Un-flip (rotate back right)
+  fp.classList.remove('flipped');
+
+  setTimeout(()=>{
+    document.getElementById('spread'+fromSpread).classList.remove('visible');
+    document.getElementById('spread'+toSpread).classList.add('visible');
+    fp.style.transition='none';
+    fp.classList.remove('flipped');
+    void fp.offsetWidth;
+    fp.style.transition='';
+    ff.innerHTML=''; fb.innerHTML='';
+
+    currentSpread = toSpread;
+    isAnimating = false;
+    updateNav();
+    updateFilmstrip();
+  }, 760);
+}
+
+function jumpToSpread(target){
+  if(isAnimating || target===currentSpread) return;
+  // Jump directly (no animation for big jumps)
+  document.getElementById('spread'+currentSpread).classList.remove('visible');
+  document.getElementById('spread'+target).classList.add('visible');
+  currentSpread = target;
+  updateNav();
+  updateFilmstrip();
+}
+
+function updateNav(){
+  document.getElementById('prevBtn').disabled = currentSpread===0;
+  document.getElementById('nextBtn').disabled = currentSpread===TOTAL_SPREADS-1;
+  const n1 = currentSpread*2+1, n2 = currentSpread*2+2;
+  document.getElementById('pageIndicator').textContent = `${n1}–${n2} / ${PHOTOS.length}`;
+}
+
+function updateFilmstrip(){
+  PHOTOS.forEach((_,i)=>{
+    const th=document.getElementById('thumb'+i);
+    if(!th) return;
+    th.classList.toggle('active', Math.floor(i/2)===currentSpread);
+  });
+}
+
+function spawnSparks(el){
+  const sparks=['✦','★','♥','✿','◆'];
+  for(let i=0;i<6;i++){
+    const s=document.createElement('div');
+    s.className='page-spark';
+    s.textContent=sparks[Math.floor(Math.random()*sparks.length)];
+    s.style.left=(10+Math.random()*80)+'%';
+    s.style.top=(10+Math.random()*80)+'%';
+    s.style.color=['#ffd700','#ff80c0','#80d0ff','#c0ff80','#ffb080'][Math.floor(Math.random()*5)];
+    s.style.animationDelay=(Math.random()*.25)+'s';
+    el.appendChild(s);
+    setTimeout(()=>s.remove(),900);
+  }
+}
+
+// Zoom
+function zoomPhoto(src,caption){
+  document.getElementById('zoomPhoto').src=src;
+  document.getElementById('zoomCaption').textContent=caption;
+  document.getElementById('zoomOverlay').classList.add('open');
+}
+function closeZoom(e){
+  if(!e||e.target===document.getElementById('zoomOverlay')||e.currentTarget.classList.contains('zoom-close'))
+    document.getElementById('zoomOverlay').classList.remove('open');
+}
+</script>
+</body>
+</html>
